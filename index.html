@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Attendance Tracker</title>
+<style>
+/* Reset */
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: "Segoe UI", Arial, sans-serif; }
+
+/* Background */
+body {
+  background: url("images/college.jpg") no-repeat center center fixed;
+  background-size: cover;
+  width: 100vw;
+  height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Shared Page Layout */
+.page { display: none; width: 100%; height: 100%; align-items: center; justify-content: center; }
+.page.active { display: flex; }
+
+/* Overlay */
+.overlay {
+  background: rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(8px);
+  height: 100%; width: 100%;
+  display: flex; justify-content: center; align-items: center;
+  padding: 20px;
+}
+
+/* Containers */
+.login-choice-container {
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.25);
+  padding: 40px;
+  border-radius: 16px;
+  backdrop-filter: blur(12px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+  color: #111;
+  max-width: 800px;
+  width: 100%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+.login-choice-container h1, .login-choice-container h2 {
+  margin-bottom: 15px; font-size: 28px; font-weight: 600;
+}
+.button-group { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+button {
+  padding: 14px 30px; font-size: 18px; border: none;
+  border-radius: 8px; cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.3s;
+}
+button:hover { transform: scale(1.05); }
+.btn-student { background: #007bff; color: white; }
+.btn-student:hover { background: #0056b3; }
+.btn-faculty { background: #28a745; color: white; }
+.btn-faculty:hover { background: #28c44c; }
+.btn-primary {
+  width: 100%; padding: 12px; background: #1877f2; color: #fff;
+  border: none; border-radius: 6px; font-size: 16px; cursor: pointer; margin-bottom: 10px;
+}
+.btn-secondary {
+  width: 100%; padding: 12px; background: #fff; color: #333;
+  border: 1px solid #ccc; border-radius: 6px; font-size: 16px; cursor: pointer;
+}
+
+/* Login Box */
+.login-container {
+  display: flex; background: rgba(255, 255, 255, 0.8);
+  border-radius: 12px; overflow: hidden;
+  max-width: 800px; width: 100%;
+}
+.login-image { flex: 1; background: #fff; display: flex; align-items: center; justify-content: center; }
+.login-image img { max-width: 100%; height: auto; }
+.login-form { flex: 1; padding: 40px; }
+label { font-size: 14px; display: block; margin: 10px 0 5px; color: #333; }
+input, select {
+  width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 6px; margin-bottom: 15px;
+}
+
+/* Attendance Results Scroll */
+#attendanceResult, #studentAttendanceResult {
+  max-height: 250px;
+  overflow-y: auto;
+  background: rgba(255,255,255,0.6);
+  padding: 10px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+/* Student List Styling */
+#idList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 15px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+#idList label {
+  flex: 1 1 45%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+#idList label:hover { background: rgba(0, 123, 255, 0.2); }
+#idList input[type="checkbox"] { transform: scale(1.2); }
+
+/* Messages */
+.no-students { color: #b00; padding: 8px; }
+.class-info { margin-top: 12px; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<!-- Home Page -->
+<div id="homePage" class="page active">
+  <div class="overlay">
+    <div class="login-choice-container">
+      <h1>Welcome to Attendance Tracer</h1>
+      <p>Please choose your login type:</p>
+      <div class="button-group">
+        <button class="btn-student" onclick="showPage('studentPage')">Student Login</button>
+        <button class="btn-faculty" onclick="showPage('facultyPage')">Faculty Login</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Student Login -->
+<div id="studentPage" class="page">
+  <div class="overlay">
+    <div class="login-container">
+      <div class="login-image">
+        <img src="images/studentillusion.jpg" alt="Student">
+      </div>
+      <div class="login-form">
+        <h2>Student Sign In</h2>
+        <form onsubmit="return validateStudentLogin(event)">
+          <label for="student-id">User ID</label>
+          <input type="text" id="student-id" placeholder="Enter your User ID" required>
+          <label for="student-password">Password</label>
+          <input type="password" id="student-password" placeholder="Enter your password" required>
+          <button type="submit" class="btn-primary">Log In</button>
+          <button type="button" class="btn-secondary" onclick="showPage('homePage')">⬅ Back</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Student Dashboard -->
+<div id="studentDashboardPage" class="page">
+  <div class="overlay">
+    <div class="login-choice-container">
+      <h2 id="studentWelcome"></h2>
+      <p>Welcome! You can check your attendance below.</p>
+      <div class="button-group">
+        <button class="btn-primary" onclick="showIndividualAttendance()">View Monthly Attendance</button>
+        <button class="btn-primary" onclick="showOverallAttendance()">View Overall Attendance</button>
+        <button class="btn-secondary" onclick="studentLogout()">⬅ Logout</button>
+      </div>
+      <div id="studentAttendanceResult" style="margin-top:20px; text-align:left;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Faculty Login -->
+<div id="facultyPage" class="page">
+  <div class="overlay">
+    <div class="login-container">
+      <div class="login-image">
+        <img src="images/facultyillusion.jpg" alt="Faculty" style="max-width: 320px; height: auto;">
+      </div>
+      <div class="login-form">
+        <h2>Faculty Sign In</h2>
+        <form onsubmit="return validateFacultyLogin(event)">
+          <label for="faculty-id">User ID</label>
+          <input type="text" id="faculty-id" required>
+          <label for="faculty-password">Password</label>
+          <input type="password" id="faculty-password" required>
+          <button type="submit" class="btn-primary">Log In</button>
+          <button type="button" class="btn-secondary" onclick="showPage('homePage')">⬅ Back</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Faculty Dashboard -->
+<div id="facultyDashboardPage" class="page">
+  <div class="overlay">
+    <div class="login-choice-container">
+      <h2>Faculty Dashboard</h2>
+      <label for="year">Choose Year:</label>
+      <select id="year">
+        <option value="">--Select Year--</option>
+        <option value="I">I</option>
+        <option value="II">II</option>
+        <option value="III">III</option>
+        <option value="IV">IV</option>
+      </select>
+      <label for="department">Choose Department:</label>
+      <select id="department">
+        <option value="">--Select Department--</option>
+        <option value="CSE">CSE</option>
+        <option value="CSE(CS)">CSE (CS)</option>
+        <option value="CSE(DS)">CSE (DS)</option>
+        <option value="CSE(AI)">CSE (AI)</option>
+        <option value="CSE(AI&ML)">CSE (AI & ML)</option>
+        <option value="ECE">ECE</option>
+        <option value="IT">IT</option>
+        <option value="Mech">Mechanical</option>
+        <option value="EEE">EEE</option>
+        <option value="CE">Civil</option>
+      </select>
+      <br><br>
+      <button class="btn-primary" onclick="generateStudentList()">Generate IDs</button>
+      <button class="btn-secondary" onclick="facultyLogout()">⬅ Logout</button>
+      <div id="classInfo" class="class-info"></div>
+      <form id="attendanceForm" style="margin-top:20px;">
+        <div id="idList"></div><br>
+       <button type="button" class="btn-primary" onclick="submitAttendance()">Submit Attendance</button>
+      </form>
+      <div id="attendanceResult" style="margin-top:20px; text-align:left;"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ------------------ Data ------------------
+const studentData = {
+  "23a31a4601": "ANIPEDDI BHUVANESWARI",
+  "23a31a4602": "ARANGI SOWMYA",
+  "23a31a4603": "BUDI NIKHITHA CHANDRAKALA",
+  "23a31a4604": "CHALLARI HARIKA",
+  "23a31a4605": "GUNDRA ROHINI GAYATHRI",
+  "23a31a4606": "KARROTHU GEETHIKA",
+      "23a31a4607": "MAGAPU SRI MOULIKA",
+      "23a31a4608": "MATTA PUSHPA PRAVALIKA",
+      "23a31a4609": "MEDISETTY LAKSHMI SUPRIYA",
+      "23a31a4610": "MUMMIDI JYOTHI SRI",
+      "23a31a4611": "NANDIVASA KRISHNA SANTHOSHI",
+      "23a31a4612": "PADALA SOWMYA HARSHITHA",
+      "23a31a4613": "PASUPULETI VARDHINI",
+      "23a31a4614": "PENKE RAMYA SRI",
+      "23a31a4615": "PILLI BARGAVI",
+      "23a31a4616": "POTNURI KEERTHI MEGHANA",
+      "23a31a4617": "RAYUDU ASWITHA LAKSHMI",
+      "23a31a4618": "SAMBATTULA SNEHASRI",
+      "23a31a4619": "TEKUMUDI PAVANI SATYADURGADEVI",
+      "23a31a4620": "THORLAPATI ASHMITHA SHEETHAL",
+      "23a31a4621": "THUMMALAPALLI SHERLY",
+      "23a31a4622": "VANDRANGI SUJANA",
+      "23a31a4623": "YARRAPOTHU VYSHNAVI",
+      "23a31a4624": "ACHUTHA VENKATASATYANARAYANA",
+      "23a31a4625": "ADABALA RAGHURAM",
+      "23a31a4626": "AMALAKANTI DEEPAKKUMAR",
+      "23a31a4627": "ANUKULI SATHISH",
+      "23a31a4628": "BARLA VENKATA SIVA SAI",
+      "23a31a4629": "BARLA YSV SANTHOSH TARAKESWARUDU",
+      "23a31a4630": "BASWA VEERA VENKATA SAI CHAITHANYA",
+      "23a31a4631": "BHUPATHIRAJU S MANIKANTA VARMA",
+      "23a31a4632": "BINIPE PRABHU SURYA",
+      "23a31a4633": "BODDU ASHOK KUMAR",
+      "23a31a4634": "BONI NIKHIL",
+      "23a31a4635": "CHIRRA BHAKTA VIJAY DANIEL",
+      "23a31a4636": "DANTULURI S PRANEETH VARMA",
+      "23a31a4637": "DEGALA GOPICHAND",
+      "23a31a4638": "INAKOLLU VENKATA NAVEEN KUMAR",
+      "23a31a4639": "KATTA SAI SWARUP",
+      "23a31a4640": "LANKA HARSHA SUSHANTH SYAMKUMAR",
+      "23a31a4641": "MANDRU AKASH KUMAR",
+      "23a31a4642": "MEENAVALLI SRI CHARAN",
+      "23a31a4643": "MOPIDEVI VENKATA NARASIMHA SWAMY",
+      "23a31a4644": "MOSALI MANOJ KUMAR",
+      "23a31a4645": "SASUPALLI TARUN",
+      "23a31a4646": "SATTIMESETTI KALYAN V N V MANIKANTA",
+      "23a31a4647": "SUNKARI CHAITANYA KUMAR",
+      "23a31a4648": "TAMTAM HARSHAVARDHAN",
+      "23a31a4649": "THANDRA V NAGA KOTESWARAO",
+      "23a31a4650": "THOLETI SIVA DATTA SAI",
+      "23a31a4651": "YANDAMURI VINAY KRISHNA",
+      "24a35a4601": "ADAPA SRI LAKSHMI VYSHNAVI",
+      "24a35a4602": "APPALABHAKTHULA LAKSHMI N MOUNICA",
+      "24a35a4603": "BATHULA VEERALAKSHMI",
+      "24a35a4604": "KANNI JANAKI",
+      "24a35a4605": "NAKKA DEVI",
+      "24a35a4606": "PAMU SIRISHA",
+      "24a35a4607": "SAPPA RENUKA DEVI",
+      "24a35a4608": "YARRABATHULA NAGA MOUNIKA",
+      "24a35a4609": "AMUJURI DURGA PRASAD",
+      "24a35a4610": "CHILLUKOTI S HARSHAVARDHAN",
+      "24a35a4611": "GUBBA VENKATA ABHINASH",
+      "24a35a4612": "GURJANA V V S S SURYA MADHAV",
+      "24a35a4613": "MUNGARA VINOD KUMAR",
+      "24a35a4614": "NAATHIPAM VEERA VENKATA RAMANA",
+      "24a35a4615": "OLETI SATHIRAJU",
+      "24a35a4616": "PENKE MADHU",
+      "24a35a4617": "RONGALA LEELA VISHNU VARDHAN",
+      "24a35a4618": "VALLU SUBHAKAR",
+      "24a35a4619": "YAMALA ATCHUTHA REDDY",
+      "24a35a4620": "SHAIK MOHAMMAD WASIM"
+};
+const attendanceData = {
+  "23a31a4601": { present: 20, absent: 5, total: 25 },
+  "23a31a4602": { present: 18, absent: 7, total: 25 },
+  "23a31a4603": { present: 25, absent: 0, total: 25 },
+  "23a31a4604": { present: 23, absent: 2, total: 25 },
+  "23a31a4605": { present: 21, absent: 4, total: 25 },
+  "23a31a4606": { present: 18, absent: 7, total: 25 },
+  "23a31a4607": { present: 20, absent: 5, total: 25 },
+  "23a31a4608": { present: 15, absent: 10, total: 25 },
+  "23a31a4609": { present: 19, absent: 6, total: 25 },
+  "23a31a4603": { present: 25, absent: 0, total: 25 },
+  "23a31a4604": { present: 23, absent: 2, total: 25 },
+  "23a31a4605": { present: 21, absent: 4, total: 25 },
+  "23a31a4606": { present: 18, absent: 7, total: 25 },
+  "23a31a4607": { present: 20, absent: 5, total: 25 },
+  "23a31a4608": { present: 22, absent: 3, total: 25 },
+};
+
+// ------------------ Navigation ------------------
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ------------------ Student ------------------
+let currentStudentId = "";
+function validateStudentLogin(event){
+  event.preventDefault();
+  const id = document.getElementById("student-id").value.trim();
+  const password = document.getElementById("student-password").value.trim();
+  if(studentData[id] && password==="prag@2025"){
+    currentStudentId=id;
+    document.getElementById("studentWelcome").textContent=`✅ Welcome ${studentData[id]} (${id})`;
+    document.getElementById("studentAttendanceResult").innerHTML="";
+    showPage("studentDashboardPage");
+  } else alert("❌ Invalid ID or Password");
+}
+function showIndividualAttendance(){
+  if(!currentStudentId) return;
+  const data=attendanceData[currentStudentId];
+  if(!data){ document.getElementById("studentAttendanceResult").innerHTML="<p>No attendance data available.</p>"; return; }
+  document.getElementById("studentAttendanceResult").innerHTML=`
+    <h3>📊 Attendance for this month</h3>
+    <ul>
+      <li>Present: ${data.present}</li>
+      <li>Absent: ${data.absent}</li>
+      <li>Total Classes: ${data.total}</li>
+      <li>Percentage: ${((data.present/data.total)*100).toFixed(2)}%</li>
+    </ul>`;
+}
+function showOverallAttendance(){
+  if(!currentStudentId) return;
+  const data=attendanceData[currentStudentId];
+  if(!data){ document.getElementById("studentAttendanceResult").innerHTML="<p>No attendance data available.</p>"; return; }
+  const overall=((data.present/data.total)*100).toFixed(2);
+  document.getElementById("studentAttendanceResult").innerHTML=`<h3>📈 Overall Attendance</h3>
+  <p>Your overall attendance percentage is <strong>${overall}%</strong></p>`;
+}
+function studentLogout(){
+  currentStudentId="";
+  document.getElementById("student-id").value="";
+  document.getElementById("student-password").value="";
+  showPage("homePage");
+}
+
+// ------------------ Faculty ------------------
+function validateFacultyLogin(event){
+  event.preventDefault();
+  const id=document.getElementById("faculty-id").value.trim();
+  const pass=document.getElementById("faculty-password").value.trim();
+  if(/^FAC\d{3}$/.test(id) && pass==="faculty@2025") showPage("facultyDashboardPage");
+  else alert("❌ Invalid Faculty ID or Password!");
+}
+
+function generateStudentList() {
+  const year = document.getElementById("year").value;
+  const dept = document.getElementById("department").value;
+  if (!year || !dept) { alert("⚠ Select both Year and Department!"); return; }
+
+  document.getElementById("classInfo").textContent = `Class: ${year} - ${dept}`;
+
+  const yearMap = { "I": "25", "II": "24", "III": "23", "IV": "22" };
+  const deptMap = { "CSE":"05","CSE(CS)":"46","CSE(DS)":"44","CSE(AI)":"43","CSE(AI&ML)":"42","ECE":"04","IT":"12","Mech":"03","EEE":"02","CE":"01" };
+
+  const yearCode = yearMap[year];
+  const deptCode = deptMap[dept];
+  const collegeCode = "a31a";
+
+  // Base for real student ID
+  let baseYearPrefix;
+  switch(year) {
+    case "IV": baseYearPrefix = "22a31a46"; break;
+    case "III": baseYearPrefix = "23a31a46"; break;
+    case "II": baseYearPrefix = "24a31a46"; break;
+    case "I": baseYearPrefix = "25a31a46"; break;
+  }
+
+  let idListHTML = "";
+  for (let i = 1; i <= 51; i++) {
+    const rollNo = i.toString().padStart(2, "0");
+    const genId = `${yearCode}${collegeCode}${deptCode}${rollNo}`; // shown to faculty
+    const realId = `${baseYearPrefix}${rollNo}`; // actual student ID used for submission
+
+    idListHTML += `<label>${genId}<input type="checkbox" name="attendance" value="${realId}"></label>`;
+  }
+
+  document.getElementById("idList").innerHTML = idListHTML;
+  document.getElementById("attendanceResult").innerHTML = "";
+}
+
+function submitAttendance(){
+  const checked=document.querySelectorAll("#idList input[type='checkbox']:checked");
+  if(checked.length===0){ alert("⚠ No students selected!"); return; }
+  let present=[], absent=[];
+  document.querySelectorAll("#idList input[type='checkbox']").forEach(c=>{ if(c.checked) present.push(c.value); else absent.push(c.value); });
+  document.getElementById("attendanceResult").innerHTML=`<h3>Attendance Submitted ✅</h3>
+  <p><strong>Present:</strong> ${present.join(", ")}</p>
+  <p><strong>Absent:</strong> ${absent.join(", ")}</p>`;
+}
+function facultyLogout(){
+  document.getElementById("faculty-id").value="";
+  document.getElementById("faculty-password").value="";
+  document.getElementById("year").value="";
+  document.getElementById("department").value="";
+  document.getElementById("idList").innerHTML="";
+  document.getElementById("attendanceResult").innerHTML="";
+  document.getElementById("classInfo").textContent="";
+  showPage("homePage");
+}
+</script>
+
+</body>
+</html>
